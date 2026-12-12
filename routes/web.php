@@ -10,6 +10,7 @@ use App\Http\Controllers\JobOrderController;
 use App\Http\Controllers\MotorcycleController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QueueController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ServiceController;
@@ -38,6 +39,11 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications');
     Route::post('/notifications/read', [NotificationController::class, 'readAll'])->name('notifications.read');
+
+    // My Profile (all roles)
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [ProfileController::class, 'password'])->middleware('throttle:6,1')->name('profile.password');
 
     // 10. Maintenance History (rules checked in the controller per role)
     Route::get('/motorcycles/{motorcycle}/history', [HistoryController::class, 'show'])->name('history.show');

@@ -82,4 +82,4 @@ After changing anything in `resources/css` or `resources/js`, rebuild the styles
 
 ## Tests
 
-`php artisan test` runs 12 tests: the full visit flow, capacity and double booking, walk-ins, queue estimates, PMS reminders, CSV import validation, role-based access, and a render check of every screen for each role.
+`php artisan test` runs 13 tests: the full visit flow, capacity and double booking, walk-ins, queue estimates, PMS reminders, CSV import validation, profile and password changes, role-based access, and a render check of every screen for each role.

@@ -51,6 +51,9 @@
                 <x-nav route="reports" icon="📊">Reports</x-nav>
                 <x-nav route="audit" icon="📜">Audit Log</x-nav>
             @endif
+
+            <div class="nav-head">Account</div>
+            <x-nav route="profile.edit" icon="🪪">My Profile</x-nav>
         </nav>
     </aside>
     <div id="backdrop" class="no-print fixed inset-0 z-20 hidden bg-black/40 lg:hidden"></div>
@@ -65,10 +68,10 @@
                     <span class="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{{ $unread }}</span>
                 @endif
             </a>
-            <div class="text-right leading-tight">
+            <a href="{{ route('profile.edit') }}" class="rounded-lg px-2 py-1 text-right leading-tight hover:bg-slate-100" title="My Profile">
                 <div class="text-sm font-semibold">{{ $u->full_name }}</div>
                 <div class="text-xs text-slate-500">{{ $u->role === 'Admin' ? 'Admin / Cashier' : $u->role }}</div>
-            </div>
+            </a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button class="btn-light btn-sm">Log out</button>

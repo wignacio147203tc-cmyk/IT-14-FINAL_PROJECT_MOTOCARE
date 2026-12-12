@@ -249,6 +249,44 @@ class MotoCareFlowTest extends TestCase
         $this->assertTrue(Service::where('service_name', 'Valve Check')->exists());
     }
 
+    public function test_users_update_own_profile_and_change_password(): void
+    {
+        $this->actingAs($this->rider)->get('/profile')->assertOk()->assertSee('r@t.test');
+
+        // Details: validation, unique email, then a real update
+        $this->actingAs($this->rider)->put('/profile', ['full_name' => 'Rider', 'email' => 'r@t.test', 'phone' => ''])
+            ->assertSessionHasErrors('phone');
+        $this->actingAs($this->rider)->put('/profile', ['full_name' => 'Rider', 'email' => 'm1@t.test', 'phone' => '0917'])
+            ->assertSessionHasErrors('email');
+        $this->actingAs($this->rider)->put('/profile', ['full_name' => 'Rider Santos', 'email' => 'rider@t.test', 'phone' => '09171234567', 'role' => 'Admin'])
+            ->assertSessionHasNoErrors();
+        $this->rider->refresh();
+        $this->assertSame(['Rider Santos', 'rider@t.test', '09171234567', 'Customer'], [$this->rider->full_name, $this->rider->email, $this->rider->phone, $this->rider->role]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'profile.update', 'user_id' => $this->rider->user_id]);
+
+        // Mechanics and admins may leave the phone blank
+        $this->actingAs($this->mech1)->put('/profile', ['full_name' => 'Mech One', 'email' => 'm1@t.test', 'phone' => ''])
+            ->assertSessionHasNoErrors();
+
+        // Password: wrong current, mismatch, same as current, then success
+        $this->actingAs($this->rider)->put('/profile/password', ['current_password' => 'wrong', 'password' => 'newsecret1', 'password_confirmation' => 'newsecret1'])
+            ->assertSessionHasErrors('current_password');
+        $this->actingAs($this->rider)->put('/profile/password', ['current_password' => 'password', 'password' => 'newsecret1', 'password_confirmation' => 'other1234'])
+            ->assertSessionHasErrors('password');
+        $this->actingAs($this->rider)->put('/profile/password', ['current_password' => 'password', 'password' => 'password', 'password_confirmation' => 'password'])
+            ->assertSessionHasErrors('password');
+        $this->actingAs($this->rider)->put('/profile/password', ['current_password' => 'password', 'password' => 'newsecret1', 'password_confirmation' => 'newsecret1'])
+            ->assertSessionHasNoErrors();
+
+        auth()->logout();
+        $this->post('/login', ['email' => 'rider@t.test', 'password' => 'password'])->assertSessionHasErrors('email');
+        $this->post('/login', ['email' => 'rider@t.test', 'password' => 'newsecret1'])->assertRedirect('/dashboard');
+
+        $this->get('/profile')->assertOk();
+        auth()->logout();
+        $this->get('/profile')->assertRedirect('/login');
+    }
+
     public function test_role_based_access(): void
     {
         foreach (['/admin/bookings', '/admin/billing', '/admin/services', '/admin/users', '/admin/reports', '/admin/audit-logs', '/jobs'] as $url) {
@@ -276,9 +314,9 @@ class MotoCareFlowTest extends TestCase
             [$admin, ['/dashboard', '/queue', '/notifications', '/admin/bookings', '/bookings/create', "/bookings/create?user_id={$cust->user_id}", '/jobs', "/jobs/{$job->job_order_id}",
                 '/admin/billing', "/receipts/{$job->payment->payment_id}", '/motorcycles', '/motorcycles/create', "/motorcycles/{$moto->motorcycle_id}/history",
                 '/admin/services', '/admin/services/create', "/admin/services/{$svc->service_id}/edit", '/admin/services/import', '/admin/services/import/template',
-                '/admin/users', '/admin/users/create', "/admin/users/{$cust->user_id}/edit", '/admin/reports', '/admin/audit-logs']],
-            [$mech, ['/dashboard', '/queue', '/jobs', "/jobs/{$job->job_order_id}", "/motorcycles/{$moto->motorcycle_id}/history"]],
-            [$cust, ['/dashboard', '/queue', '/notifications', '/motorcycles', '/motorcycles/create', '/bookings/create', '/my-bookings', "/jobs/{$job->job_order_id}", "/motorcycles/{$moto->motorcycle_id}/history", "/receipts/{$job->payment->payment_id}"]],
+                '/admin/users', '/admin/users/create', "/admin/users/{$cust->user_id}/edit", '/admin/reports', '/admin/audit-logs', '/profile']],
+            [$mech, ['/dashboard', '/queue', '/profile', '/jobs', "/jobs/{$job->job_order_id}", "/motorcycles/{$moto->motorcycle_id}/history"]],
+            [$cust, ['/dashboard', '/queue', '/profile', '/notifications', '/motorcycles', '/motorcycles/create', '/bookings/create', '/my-bookings', "/jobs/{$job->job_order_id}", "/motorcycles/{$moto->motorcycle_id}/history", "/receipts/{$job->payment->payment_id}"]],
         ];
 
         foreach ($pages as [$user, $urls]) {
