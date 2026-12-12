@@ -26,7 +26,7 @@ jobs:
           --health-interval=5s --health-timeout=5s --health-retries=30
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -34,7 +34,7 @@ jobs:
           extensions: pdo_sqlite, pdo_mysql, zip, mbstring, xmlreader
           coverage: none
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
@@ -71,7 +71,7 @@ jobs:
     name: Docker compose up
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Start the app and database
         run: docker compose up --build --detach --wait --wait-timeout 300
