@@ -1,11 +1,40 @@
 # MotoCare
 
+[![CI](https://github.com/wignacio147203tc-cmyk/IT-14-FINAL_PROJECT_MOTOCARE/actions/workflows/ci.yml/badge.svg)](https://github.com/wignacio147203tc-cmyk/IT-14-FINAL_PROJECT_MOTOCARE/actions/workflows/ci.yml)
+
 Smart Motorshop Service, Queue, and Maintenance Management System for **Dike Garage**, Purok 9, San Miguel, Tagum City.
 BS Information Technology, IT - 14 (Catolico, Ignacio).
 
-Built with **Laravel 13 (PHP 8.5)**, Blade, Tailwind CSS 4, and MySQL (SQLite also works for development).
+Built with **Laravel 13 (PHP 8.4+)**, Blade, Tailwind CSS 4, and MySQL / MariaDB (SQLite also works for development).
 
-## First-time setup (after cloning)
+## What it does
+
+Dike Garage ran on handwritten logbooks and paper job slips. MotoCare replaces them: riders book a slot online and see their place in the queue, the front desk turns each arrival into a job order, mechanics record the work and odometer reading, the cashier bills from the job order, and the system keeps each motorcycle's service history and reminds the rider when the next PMS is due.
+
+## Main flow (MVP)
+
+1. **Admin imports the service catalog** (services, prices, durations, PMS intervals) from a CSV or Excel file. Bad rows are listed with the reason and are not saved.
+2. **Rider books a service** for their motorcycle on a date and hourly slot. The system checks slot capacity and double booking, and gives a queue number.
+3. **Admin checks the rider in** on the day. This opens a job order and assigns the least busy mechanic. The live queue board shows each rider's estimated wait.
+4. **Mechanic completes the job** with the diagnosis, work done and odometer reading. The system saves the maintenance history and computes the next PMS due date and km.
+5. **Admin bills and records the payment.** Total = labor + Σ (quantity × unit price). The job is locked and a receipt is printed.
+6. **The system sends the PMS reminder** when the next service is near (daily check at 7:00 AM).
+
+Roles: **Admin / Cashier**, **Mechanic**, **Customer (rider)**. Each role sees only its own pages; typing another role's URL returns *403 Forbidden*.
+
+## Run with Docker (recommended for the exam)
+
+Needs only [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+```powershell
+docker compose up --build
+```
+
+Wait until the log says the app is ready, then open http://localhost:8080. The first start creates all tables in a MariaDB container and loads the demo data. Stop with `Ctrl+C`; `docker compose down -v` also deletes the database so the next start is fresh.
+
+Three containers start: `app` (Laravel on Apache), `db` (MariaDB 10.11) and `scheduler` (runs the daily PMS reminder). Database settings can be changed in `.env` with `MOTOCARE_DB_DATABASE`, `MOTOCARE_DB_USERNAME`, `MOTOCARE_DB_PASSWORD` and `MOTOCARE_PORT`; the Laravel `DB_*` lines are not used by Docker.
+
+## First-time setup without Docker (after cloning)
 
 Needs PHP 8.3+ (XAMPP), Composer, and Node.js.
 
@@ -80,6 +109,36 @@ After changing anything in `resources/css` or `resources/js`, rebuild the styles
 - Bill total = labor + Σ (quantity × unit price). Payment releases the job and locks its charges.
 - Parts are billed as line items only; there is no stock tracking.
 
-## Tests
+## Edge cases (panel inputs)
 
-`php artisan test` runs 13 tests: the full visit flow, capacity and double booking, walk-ins, queue estimates, PMS reminders, CSV import validation, profile and password changes, role-based access, and a render check of every screen for each role.
+Boundary inputs from the shop's rules, with the expected result. Each one has an automated test in `tests/Feature/EdgeCaseTest.php`. The shop in the tests has 2 mechanics on duty, so each slot takes 2 motorcycles.
+
+| Rule | Input | Expected result | Test |
+|---|---|---|---|
+| Slot capacity | 2nd booking in the 10:00 slot with 2 mechanics | Accepted | `test_slot_takes_exactly_as_many_bookings_as_mechanics_then_suggests_the_next_slot` |
+| Slot capacity | 3rd booking in the same slot | Refused: "That time slot is full… Next available slot: Mon, Dec 7 at 11:00 AM." | same test |
+| Slot still open | Booking the 10:00 slot at 10:59:59 / at 11:00:01 | Accepted / refused (the slot's hour has ended) | `test_a_slot_stays_bookable_until_its_hour_ends` |
+| Booking window | Today + 30 days / today + 31 days / yesterday | Accepted / refused / refused | `test_booking_window_is_today_up_to_30_days_ahead` |
+| Double booking | Same motorcycle, second slot on the same day | Refused; accepted again after the first booking is cancelled | `test_same_motorcycle_cannot_be_booked_twice_on_one_day_but_can_after_cancelling` |
+| PMS reminder by date | Next PMS due in exactly 7 days / in 8 days | Reminder sent / not sent | `test_reminder_is_sent_exactly_7_days_before_the_due_date_but_not_8` |
+| PMS reminder by km | Odometer exactly 300 km / 301 km before the due km | Reminder sent / not sent | `test_reminder_is_sent_exactly_300_km_before_the_due_mileage_but_not_301` |
+| Next PMS date | Serviced Jan 31, interval 3 months | Due Apr 30 (no Apr 31); with a 1-month interval, Feb 28 | `test_next_pms_uses_whichever_comes_first_and_handles_month_end` |
+| Odometer | Reading equal to the last one / 1 km lower | Accepted / refused | `test_odometer_equal_to_the_last_reading_is_accepted_one_km_lower_is_not` |
+| Cash payment | ₱150.00 tendered for a ₱150.00 bill / ₱149.99 | Accepted / refused | `test_cash_exactly_equal_to_the_total_is_accepted_one_centavo_short_is_not` |
+| Messy import | Blank name, `"1,200"` price, `1 hour` duration, duplicate name, unknown category | Each row rejected with its reason; the good rows are imported | `test_messy_file_imports_good_rows_and_reports_each_bad_row_with_a_reason` |
+
+The clean sample import file is [`docs/sample/service-catalog-sample.csv`](docs/sample/service-catalog-sample.csv) (15 rows, no errors).
+
+## Tests and CI
+
+`php artisan test` runs 24 tests:
+
+- `tests/Feature/MotoCareFlowTest.php`: the full visit flow, capacity and double booking, walk-ins, queue estimates, PMS reminders, CSV import validation, profile and password changes, role-based access, and a render check of every screen for each role.
+- `tests/Feature/EdgeCaseTest.php`: the boundary inputs in the table above.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request. It runs the tests on SQLite and on MariaDB, and it starts the whole system with `docker compose up` on a clean machine, checks that the tables and demo data are there, and logs in as the admin.
+
+## Project documents
+
+- [`docs/MVP_Scope_Sheet.pdf`](docs/MVP_Scope_Sheet.pdf): main flow, feature status, what is left for the Final, changes from the proposal, and the ERD.
+- [`docs/user-stories.md`](docs/user-stories.md): the user stories used for the GitHub Issues and Project board.
