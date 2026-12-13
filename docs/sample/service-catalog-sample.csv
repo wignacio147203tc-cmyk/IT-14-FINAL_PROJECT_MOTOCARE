@@ -1,0 +1,16 @@
+SERVICE_NAME,CATEGORY,BASE_PRICE,EST_DURATION_MIN,PMS_INTERVAL_KM,PMS_INTERVAL_MONTHS
+Change Oil (PMS),PMS,150.00,30,3000,3
+General Tune-Up,PMS,450.00,90,6000,6
+Brake Inspection and Adjustment,PMS,200.00,45,6000,6
+Clutch Repair,Repair,600.00,120,0,0
+Electrical and Wiring Check,Repair,350.00,60,0,0
+Tire Replacement (Labor),Repair,150.00,40,0,0
+Gear Oil Change,PMS,120.00,20,6000,6
+Air Filter Cleaning,PMS,100.00,20,4000,4
+Spark Plug Replacement (Labor),PMS,80.00,15,8000,12
+CVT Cleaning,PMS,350.00,60,10000,12
+Throttle Body Cleaning,PMS,250.00,45,10000,12
+Brake Fluid Replacement,PMS,180.00,30,12000,12
+Chain and Sprocket Replacement (Labor),Repair,250.00,60,0,0
+Carburetor Overhaul,Repair,500.00,120,0,0
+Battery Check and Charging,Repair,100.00,30,0,0
