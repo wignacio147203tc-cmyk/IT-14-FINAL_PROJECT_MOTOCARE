@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    name: Tests (${{ matrix.database }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, mariadb]
+
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_DATABASE: motocare_test
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, pdo_mysql, zip, mbstring, xmlreader
+          coverage: none
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install PHP packages
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Build CSS and JS
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Prepare .env
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Run tests on SQLite
+        if: matrix.database == 'sqlite'
+        run: php artisan test
+
+      - name: Run tests on MariaDB
+        if: matrix.database == 'mariadb'
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: motocare_test
+          DB_USERNAME: root
+          DB_PASSWORD: root
+        run: php artisan test
+
+  docker:
+    name: Docker compose up
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Start the app and database
+        run: docker compose up --build --detach --wait --wait-timeout 300
+
+      - name: Check the app answers and the demo data is loaded
+        run: |
+          curl --fail --silent http://localhost:8080/login | grep -q "Log in"
+          docker compose exec -T db mariadb -umotocare -pmotocare motocare -e "SELECT COUNT(*) AS users FROM users; SHOW TABLES;"
+
+      - name: Log in as the demo admin
+        run: |
+          jar=$(mktemp)
+          token=$(curl -s -c "$jar" http://localhost:8080/login | grep -oP 'name="_token" value="\K[^"]+')
+          code=$(curl -s -b "$jar" -c "$jar" -o /dev/null -w '%{http_code} %{redirect_url}' \
+            --data-urlencode "_token=$token" --data-urlencode "email=admin@motocare.test" --data-urlencode "password=password" \
+            http://localhost:8080/login)
+          echo "Login response: $code"
+          case "$code" in *"/dashboard"*) ;; *) exit 1 ;; esac
+          curl --fail -s -b "$jar" http://localhost:8080/dashboard | grep -q "Shop overview"
+
+      - name: Show logs if something failed
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop
+        if: always()
+        run: docker compose down --volumes
