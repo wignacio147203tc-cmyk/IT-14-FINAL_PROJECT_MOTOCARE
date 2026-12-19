@@ -34,6 +34,16 @@ Wait until the log says the app is ready, then open http://localhost:8080. The f
 
 Three containers start: `app` (Laravel on Apache), `db` (MariaDB 10.11) and `scheduler` (runs the daily PMS reminder). Database settings can be changed in `.env` with `MOTOCARE_DB_DATABASE`, `MOTOCARE_DB_USERNAME`, `MOTOCARE_DB_PASSWORD` and `MOTOCARE_PORT`; the Laravel `DB_*` lines are not used by Docker.
 
+## Deploy online (Render, free)
+
+`render.yaml` is a Render Blueprint. It builds the same Docker image and adds a free PostgreSQL database.
+
+1. Sign in at https://render.com with GitHub.
+2. Choose **New → Blueprint**, pick this repository, then **Apply**.
+3. Wait for the deploy to finish (about 5–10 minutes), then open the `https://motocare-….onrender.com` address Render shows.
+
+On the first start the tables and demo data are created, so the demo logins below work. Every push to `main` deploys again. On the free plan the app sleeps after 15 minutes with no visitors, and the first visit then takes about a minute. The free database expires 30 days after it is created. The daily PMS reminder (scheduler) is not run on the free plan.
+
 ## First-time setup without Docker (after cloning)
 
 Needs PHP 8.3+ (XAMPP), Composer, and Node.js.

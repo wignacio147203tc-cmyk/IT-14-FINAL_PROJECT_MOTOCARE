@@ -1,0 +1,50 @@
+# Render Blueprint: deploys MotoCare on Render's free plan.
+# Render dashboard -> New -> Blueprint -> pick this repository.
+# It creates the web app (from the Dockerfile) and a free PostgreSQL
+# database. On the first start the tables and demo data are created.
+#
+# Free plan notes: the app sleeps after 15 minutes without visitors
+# (the first visit then takes about a minute), and the free database
+# expires 30 days after it is created.
+
+services:
+  - type: web
+    name: motocare
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: MotoCare
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        generateValue: true
+      - key: APP_TIMEZONE
+        value: Asia/Manila
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        fromDatabase:
+          name: motocare-db
+          property: connectionString
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: MAIL_MAILER
+        value: log
+
+databases:
+  - name: motocare-db
+    plan: free
+    region: singapore
+    databaseName: motocare
+    user: motocare

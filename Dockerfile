@@ -1,5 +1,6 @@
 # MotoCare web app: PHP 8.4 + Apache, with the Vite assets built in.
-# Used by docker-compose.yml together with a MariaDB container.
+# Used by docker-compose.yml together with a MariaDB container, and by
+# render.yaml (Render free plan) with a PostgreSQL database.
 
 # 1. PHP packages (files only; the autoloader is built in the final stage)
 FROM composer:2 AS vendor
@@ -21,8 +22,8 @@ RUN npm run build
 FROM php:8.4-apache
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libzip-dev unzip \
-    && docker-php-ext-install pdo_mysql zip \
+    && apt-get install -y --no-install-recommends libzip-dev libpq-dev unzip \
+    && docker-php-ext-install pdo_mysql pdo_pgsql zip \
     && rm -rf /var/lib/apt/lists/* \
     && a2enmod rewrite \
     && sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/000-default.conf \
