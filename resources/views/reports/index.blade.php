@@ -1,7 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Reports')
 @section('content')
-    @php($total = $payments->sum('total_amount'))
     <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1 class="page-title">Sales &amp; Service Report</h1>
@@ -11,14 +10,15 @@
             <div><label class="label" for="from">From</label><input id="from" type="date" name="from" value="{{ $from->toDateString() }}" class="input"></div>
             <div><label class="label" for="to">To</label><input id="to" type="date" name="to" value="{{ $to->toDateString() }}" class="input"></div>
             <button class="btn-dark">Generate</button>
-            <button type="button" onclick="window.print()" class="btn-light">🖨 Print</button>
+            <a href="{{ route('reports.export', ['from' => $from->toDateString(), 'to' => $to->toDateString()]) }}" class="btn-light">⬇ Export Excel</a>
+            <button type="button" onclick="window.print()" class="btn-light">🖨 Print / Save as PDF</button>
         </form>
     </div>
 
     <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div class="stat"><div class="stat-label">Total sales</div><div class="stat-value">₱{{ number_format($total, 2) }}</div></div>
         <div class="stat"><div class="stat-label">Paid job orders</div><div class="stat-value">{{ $payments->count() }}</div></div>
-        <div class="stat"><div class="stat-label">Average ticket</div><div class="stat-value">₱{{ number_format($payments->count() ? $total / $payments->count() : 0, 2) }}</div></div>
+        <div class="stat"><div class="stat-label">Average ticket</div><div class="stat-value">₱{{ number_format($average, 2) }}</div></div>
         <div class="stat"><div class="stat-label">Bookings (online / walk-in)</div><div class="stat-value">{{ $bookingStats['online'] }} / {{ $bookingStats['walkin'] }}</div><div class="text-xs text-slate-500">{{ $bookingStats['noshow'] }} no-show · {{ $bookingStats['cancelled'] }} cancelled</div></div>
     </div>
 
@@ -47,16 +47,14 @@
                     <div class="flex justify-between"><dt>Labor</dt><dd>₱{{ number_format($labor, 2) }}</dd></div>
                     <div class="flex justify-between border-t border-slate-200 pt-1.5 font-semibold"><dt>Total</dt><dd>₱{{ number_format($total, 2) }}</dd></div>
                 </dl>
-                <h3 class="mt-4 mb-2 text-xs font-semibold text-slate-500 uppercase">By payment method</h3>
-                <dl class="space-y-1 text-sm">
-                    @forelse ($byMethod as $m => $amt)<div class="flex justify-between"><dt>{{ $m }}</dt><dd>₱{{ number_format($amt, 2) }}</dd></div>@empty<div class="text-slate-500">—</div>@endforelse
-                </dl>
+            </div>
+            <div class="card">
+                <h2 class="card-title">Sales by payment method</h2>
+                <x-bar-list :items="$byMethod" money color="bg-emerald-500" empty="No payments in this period." />
             </div>
             <div class="card">
                 <h2 class="card-title">Services performed</h2>
-                <dl class="space-y-1 text-sm">
-                    @forelse ($byService as $name => $count)<div class="flex justify-between"><dt>{{ $name }}</dt><dd class="font-medium">{{ $count }}</dd></div>@empty<div class="text-slate-500">—</div>@endforelse
-                </dl>
+                <x-bar-list :items="$byService" color="bg-blue-500" empty="No services in this period." />
             </div>
         </div>
     </div>

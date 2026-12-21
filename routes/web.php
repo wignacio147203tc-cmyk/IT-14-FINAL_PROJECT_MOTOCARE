@@ -101,6 +101,7 @@ Route::middleware('auth')->group(function () {
 
         // 15. Reports and Audit Log
         Route::get('/reports', [ReportController::class, 'index'])->name('reports');
+        Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit');
     });
 });
