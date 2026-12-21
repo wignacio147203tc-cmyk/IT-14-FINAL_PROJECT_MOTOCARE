@@ -170,7 +170,7 @@ class MotoCareFlowTest extends TestCase
         $this->actingAs($this->admin)->post('/admin/bookings/walk-in', [
             'plate_number' => 'new-999', 'service_id' => $this->oil->service_id,
             'full_name' => 'Walk In', 'phone' => '0999', 'make' => 'Yamaha', 'model' => 'Mio', 'current_mileage_km' => 5000,
-        ])->assertSessionHasNoErrors();
+        ])->assertSessionHasNoErrors()->assertRedirect('/admin/bookings')->assertSessionHas('success');
 
         $b = Booking::first();
         $this->assertSame('Walk-in', $b->source);
@@ -179,7 +179,7 @@ class MotoCareFlowTest extends TestCase
         $this->assertNotNull($b->jobOrder);
 
         // Known plate needs no customer details.
-        $this->actingAs($this->admin)->post('/admin/bookings/walk-in', ['plate_number' => 'aaa-111', 'service_id' => $this->oil->service_id])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post('/admin/bookings/walk-in', ['plate_number' => 'aaa-111', 'service_id' => $this->oil->service_id])->assertSessionHasNoErrors()->assertRedirect('/admin/bookings');
         $this->assertSame($this->rider->user_id, Booking::latest('booking_id')->first()->user_id);
     }
 

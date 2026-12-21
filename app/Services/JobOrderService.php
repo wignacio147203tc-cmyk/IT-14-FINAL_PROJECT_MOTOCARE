@@ -61,6 +61,9 @@ class JobOrderService
                 "Your motorcycle {$booking->motorcycle->plate_number} is checked in. Job order {$job->code()} has been opened.");
             AuditLog::record('job.create', "{$job->code()} from booking #{$booking->booking_id}, mechanic #{$mechanicId}");
 
+            // The check above cached "no job order" on this booking; point it at the new one.
+            $booking->setRelation('jobOrder', $job);
+
             return $job;
         });
     }
