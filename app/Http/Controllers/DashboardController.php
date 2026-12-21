@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\JobOrder;
 use App\Models\MaintenanceHistory;
 use App\Models\Payment;
+use App\Services\PmsCalculator;
 use App\Services\QueueService;
 use Illuminate\Http\Request;
 
@@ -58,6 +60,17 @@ class DashboardController extends Controller
             'alerts' => $user->alerts()->latest('sent_at')->take(5)->get(),
             'unpaid' => JobOrder::with('motorcycle')->whereIn('motorcycle_id', $motorcycles->pluck('motorcycle_id'))->where('status', 'Completed')->get(),
         ]);
+    }
+
+    /** Sends the PMS reminders that are due now (in-app, plus email when the rider has one). */
+    public function sendPmsReminders(PmsCalculator $pms)
+    {
+        $sent = $pms->sendReminders();
+        AuditLog::record('pms.remind', "{$sent} reminder(s) sent");
+
+        return back()->with('success', $sent
+            ? "Sent {$sent} PMS reminder(s) to riders."
+            : 'No PMS reminders are due right now. Riders are reminded once, 7 days or 300 km before their PMS.');
     }
 
     /** Paid sales for each of the last 7 days, oldest first (days without sales show ₱0). */

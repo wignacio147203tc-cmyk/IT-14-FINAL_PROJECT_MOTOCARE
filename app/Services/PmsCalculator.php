@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\PmsReminderMail;
 use App\Models\MaintenanceHistory;
 use App\Models\Notification;
 use App\Models\Service;
@@ -69,7 +70,7 @@ class PmsCalculator
 
             if ($moto->owner->email) {
                 try {
-                    Mail::raw($message, fn ($m) => $m->to($moto->owner->email)->subject('MotoCare PMS reminder'));
+                    Mail::to($moto->owner->email)->send(new PmsReminderMail($h, $message));
                 } catch (Throwable $e) {
                     report($e); // email is optional; the in-app reminder is already saved
                 }

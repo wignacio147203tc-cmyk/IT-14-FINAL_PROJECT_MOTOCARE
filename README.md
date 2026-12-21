@@ -42,7 +42,30 @@ Three containers start: `app` (Laravel on Apache), `db` (MariaDB 10.11) and `sch
 2. Choose **New → Blueprint**, pick this repository, then **Apply**.
 3. Wait for the deploy to finish (about 5–10 minutes), then open the `https://motocare-….onrender.com` address Render shows.
 
-On the first start the tables and demo data are created, so the demo logins below work. Every push to `main` deploys again. On the free plan the app sleeps after 15 minutes with no visitors, and the first visit then takes about a minute. The free database expires 30 days after it is created. The daily PMS reminder (scheduler) is not run on the free plan.
+On the first start the tables and demo data are created, so the demo logins below work. Every push to `main` deploys again. On the free plan the app sleeps after 15 minutes with no visitors, and the first visit then takes about a minute. The free database expires 30 days after it is created. The daily PMS reminder (scheduler) is not run on the free plan; the Admin can send due reminders with **Send reminders now** on the dashboard.
+
+## Turn on real email (password reset and PMS reminders)
+
+MotoCare emails two things: the **Forgot password?** reset link and **PMS reminders**. Until mail is set up, emails are only written to the log (`storage/logs/laravel.log`, or the Render logs), and riders still get the in-app notification.
+
+Render's free plan blocks the usual email ports (25, 465 and 587), so use a provider that accepts port **2525**, such as Brevo (free, 300 emails a day):
+
+1. Create a free account at https://www.brevo.com and verify the sender email address you will send from.
+2. In Brevo, open **SMTP & API → SMTP** and generate an **SMTP key**. Note the SMTP login shown there.
+3. In Render, open the **motocare** service → **Environment** and set:
+
+   | Key | Value |
+   |---|---|
+   | `MAIL_MAILER` | `smtp` |
+   | `MAIL_HOST` | `smtp-relay.brevo.com` |
+   | `MAIL_PORT` | `2525` |
+   | `MAIL_USERNAME` | the SMTP login from Brevo |
+   | `MAIL_PASSWORD` | the SMTP key from Brevo |
+   | `MAIL_FROM_ADDRESS` | the sender email you verified |
+
+4. Save; Render redeploys. Test with **Forgot password?** on the login page, using an account whose email you can open.
+
+Keep the SMTP key secret: enter it only in Render (or your local `.env`), never in the code. On a computer with Docker or XAMPP, put the same `MAIL_*` lines in `.env` (any port works there).
 
 ## First-time setup without Docker (after cloning)
 

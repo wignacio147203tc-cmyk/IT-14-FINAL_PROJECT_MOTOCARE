@@ -39,8 +39,12 @@ services:
         value: database
       - key: QUEUE_CONNECTION
         value: database
+      # Email is off ("log") until it is set to "smtp" in the Render dashboard,
+      # with MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD and
+      # MAIL_FROM_ADDRESS. sync: false keeps the dashboard value on every deploy.
+      # See README "Turn on real email".
       - key: MAIL_MAILER
-        value: log
+        sync: false
 
 databases:
   - name: motocare-db

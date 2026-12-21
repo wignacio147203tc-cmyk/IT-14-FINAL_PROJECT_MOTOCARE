@@ -103,7 +103,13 @@
         </div>
 
         <div class="card">
-            <h2 class="card-title">Upcoming PMS due</h2>
+            <div class="mb-4 flex items-center justify-between gap-2">
+                <h2 class="card-title mb-0">Upcoming PMS due</h2>
+                <form method="POST" action="{{ route('admin.pms.remind') }}">
+                    @csrf
+                    <button class="btn-light btn-sm" title="Runs automatically every day at 7:00 AM; use this to send them now">Send reminders now</button>
+                </form>
+            </div>
             <ul class="divide-y divide-slate-100">
                 @forelse ($pmsDue as $h)
                     <li class="py-2.5">
