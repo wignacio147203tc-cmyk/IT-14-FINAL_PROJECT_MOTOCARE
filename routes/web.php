@@ -9,6 +9,7 @@ use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\JobOrderController;
 use App\Http\Controllers\MotorcycleController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QueueController;
@@ -26,6 +27,12 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register']);
+
+    // Forgot password: email a reset link, then set a new password.
+    Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'email'])->middleware('throttle:6,1')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:6,1')->name('password.update');
 });
 
 Route::middleware('auth')->group(function () {
@@ -101,6 +108,10 @@ Route::middleware('auth')->group(function () {
 
         // 15. Reports and Audit Log
         Route::get('/reports', [ReportController::class, 'index'])->name('reports');
+        Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit');
+
+        // PMS reminders: also run daily at 7:00 AM by the scheduler.
+        Route::post('/pms-reminders', [DashboardController::class, 'sendPmsReminders'])->middleware('throttle:6,1')->name('admin.pms.remind');
     });
 });

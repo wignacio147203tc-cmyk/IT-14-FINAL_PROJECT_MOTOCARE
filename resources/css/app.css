@@ -49,5 +49,7 @@
     .no-print { display: none !important; }
     body { background: white !important; }
     main { padding: 0 !important; margin: 0 !important; }
-    .card { box-shadow: none !important; border: none !important; }
+    .card { box-shadow: none !important; border: none !important; break-inside: avoid; }
+    /* Keep chart bars visible when printing or saving as PDF. */
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

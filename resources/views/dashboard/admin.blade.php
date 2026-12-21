@@ -23,6 +23,33 @@
     <div class="mt-6 grid gap-6 lg:grid-cols-3">
         <div class="card lg:col-span-2">
             <div class="mb-4 flex items-center justify-between">
+                <h2 class="card-title mb-0">Sales, last 7 days</h2>
+                <a href="{{ route('reports') }}" class="text-sm text-brand-700 hover:underline">Full report →</a>
+            </div>
+            @php($weekMax = max(1, max($salesWeek)))
+            <div class="flex h-48 items-end gap-2 border-b border-slate-200" role="img" aria-label="Paid sales for each of the last 7 days">
+                @foreach ($salesWeek as $day => $amount)
+                    <div class="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                        <span class="text-[11px] font-medium text-slate-600">{{ $amount > 0 ? '₱'.number_format($amount) : '' }}</span>
+                        <div class="w-full max-w-12 rounded-t {{ $loop->last ? 'bg-brand-500' : 'bg-amber-300' }}" style="height: {{ max($amount > 0 ? 2 : 0, $amount / $weekMax * 80) }}%" title="{{ \Carbon\Carbon::parse($day)->format('D, M j') }}: ₱{{ number_format($amount, 2) }}"></div>
+                    </div>
+                @endforeach
+            </div>
+            <div class="mt-1 flex gap-2">
+                @foreach ($salesWeek as $day => $amount)
+                    <div class="flex-1 text-center text-xs {{ $loop->last ? 'font-semibold text-slate-900' : 'text-slate-500' }}">{{ $loop->last ? 'Today' : \Carbon\Carbon::parse($day)->format('D j') }}</div>
+                @endforeach
+            </div>
+        </div>
+        <div class="card">
+            <h2 class="card-title">Top services this month</h2>
+            <x-bar-list :items="$topServices" color="bg-blue-500" empty="No paid services yet this month." />
+        </div>
+    </div>
+
+    <div class="mt-6 grid gap-6 lg:grid-cols-3">
+        <div class="card lg:col-span-2">
+            <div class="mb-4 flex items-center justify-between">
                 <h2 class="card-title mb-0">Queue status</h2>
                 <a href="{{ route('queue') }}" class="text-sm text-brand-700 hover:underline">Open queue board →</a>
             </div>
@@ -76,7 +103,13 @@
         </div>
 
         <div class="card">
-            <h2 class="card-title">Upcoming PMS due</h2>
+            <div class="mb-4 flex items-center justify-between gap-2">
+                <h2 class="card-title mb-0">Upcoming PMS due</h2>
+                <form method="POST" action="{{ route('admin.pms.remind') }}">
+                    @csrf
+                    <button class="btn-light btn-sm" title="Runs automatically every day at 7:00 AM; use this to send them now">Send reminders now</button>
+                </form>
+            </div>
             <ul class="divide-y divide-slate-100">
                 @forelse ($pmsDue as $h)
                     <li class="py-2.5">
